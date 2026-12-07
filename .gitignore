@@ -1,0 +1,12 @@
+# Environment & secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+backend/.venv/
+backend/data/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
