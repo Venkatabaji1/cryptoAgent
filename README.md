@@ -1,34 +1,38 @@
-# CryptoPulse AI
+# CryptoPulse AI — Multi-Agent LLM & RAG Cryptocurrency Analyst
 
-CryptoPulse AI is a full-stack, multi-agent cryptocurrency analysis and Retrieval-Augmented Generation (RAG) platform built with FastAPI, LangChain, Groq (Llama 3), Exa Search, Alpha Vantage, and React.
-
-It orchestrates four specialized AI agents to analyze real-time news and 60-day historical price action, automatically indexes generated reports into a per-user RAG knowledge base, and provides JWT-authenticated access across dedicated frontend pages.
+CryptoPulse AI is a full-stack Python, LLM, and Retrieval-Augmented Generation (RAG) application that automates cryptocurrency market research. It orchestrates four specialized LangChain + Groq (Llama 3) agents over live market data and indexes every generated report alongside user-uploaded research into a per-user RAG knowledge base.
 
 ---
 
-## Key Features
+## Core Engineering Highlights
 
-- 4-Agent LangChain + Groq Pipeline
-  1. Customer Communicator — Extracts the target cryptocurrency ticker symbol (e.g., `BTC`, `ETH`, `SOL`) from natural-language queries.
-  2. Cryptocurrency News Analyst — Analyzes real-time news articles alongside relevant context from the user's RAG Knowledge Base.
-  3. Cryptocurrency Price Analyst — Evaluates 60-day daily closing prices, 7-day / 20-day SMAs, range highs/lows, and daily volatility.
-  4. Cryptocurrency Report Writer — Synthesizes news, technicals, and prior research into an executive market outlook (`Bullish`, `Bearish`, or `Neutral`).
-- Live Market Data (No Static Data)
-  - News: Uses Exa Search API when `EXA_API_KEY` is configured, or Cointelegraph Live RSS as a live public feed.
-  - Prices: Uses Alpha Vantage (`DIGITAL_CURRENCY_DAILY`) when `ALPHA_VANTAGE_API_KEY` is configured, or Binance Public Klines API for live 60-day daily closing prices.
-- Per-User RAG Knowledge Base
-  - Automatically indexes every generated analysis report.
-  - Supports pasting research notes or uploading `.txt`, `.md`, `.csv`, and `.json` files.
-  - Uses SQLite-backed TF-IDF cosine similarity retrieval and Groq Llama 3 synthesis with inline source citations.
-- JWT Authentication & Middleware
-  - PBKDF2-HMAC-SHA256 salted password hashing and HS256 JWT tokens.
-  - `JWTAuthMiddleware` enforces authentication on protected `/api/` routes and injects `request.state.user`.
-  - `RequestTimingMiddleware` attaches `X-Process-Time` headers, alongside CORS middleware.
-- Multi-Page React Frontend
-  - `/login` — Sign In / Create Account
-  - `/` — Multi-Agent Analysis runner, 60-day SVG price chart, and live news sources
-  - `/rag` — RAG Knowledge Base Q&A, note/file indexing, and document management
-  - `/reports` — Saved Reports history
+### 1. Python Backend Engineering
+- Modular FastAPI Architecture: Clean separation across `backend/routers/` (auth, analysis, reports, RAG), `backend/middleware/` (`JWTAuthMiddleware`, `RequestTimingMiddleware`, CORS), and `backend/database.py` (SQLite with parameterized queries and foreign-key cascades).
+- Security & Authentication: PBKDF2-HMAC-SHA256 salted password hashing and HS256 JWT tokens enforced at the middleware layer (`request.state.user`).
+- Live Market Data Ingestion: Real-time HTTP/RSS clients (`httpx`, `xml.etree.ElementTree`) fetching Exa Search / Cointelegraph Live RSS news and Alpha Vantage / Binance 60-day daily OHLCV closing prices, plus quantitative calculations (7-day/20-day SMAs, 60-day return, daily volatility).
+- Automated Integration Testing: End-to-end `TestClient` suite in `backend/test_app.py` verifying middleware auth enforcement, live data ingestion, multi-agent execution, and RAG retrieval.
+
+### 2. Multi-Agent LLM Orchestration (LangChain + Groq Llama 3)
+Four specialized LLM agents collaborate sequentially in `backend/agents.py`:
+1. Customer Communicator — Parses natural-language queries to identify the target cryptocurrency ticker symbol (e.g., `BTC`, `ETH`, `SOL`).
+2. Cryptocurrency News Analyst — Evaluates live news articles combined with historical context retrieved from the user's RAG Knowledge Base.
+3. Cryptocurrency Price Analyst — Interprets 60-day historical closing prices, moving averages, and volatility metrics.
+4. Cryptocurrency Report Writer — Synthesizes news sentiment, technical indicators, and RAG context into an executive outlook (`Bullish`, `Bearish`, or `Neutral`).
+
+### 3. End-to-End RAG Pipeline
+Implemented from scratch in `backend/rag.py` with SQLite persistence:
+- Document Ingestion & Chunking: Accepts pasted notes, uploaded `.txt`/`.md`/`.csv`/`.json` files, and auto-indexed analysis reports, splitting them into overlapping word-boundary chunks.
+- Indexing & Retrieval: Computes term frequencies and IDF-weighted cosine similarity across the user's corpus with ticker-symbol boosting to surface top-k relevant chunks.
+- Grounded Generation: Injects retrieved context into Groq Llama 3 prompts to answer user questions with inline source citations (`[1]`, `[2]`).
+
+---
+
+## Multi-Page React Frontend
+
+- `/login` — Sign In and Create Account
+- `/` — Multi-Agent Analysis runner, 60-day SVG price chart, and live news sources
+- `/rag` — RAG Knowledge Base Q&A with citations, note editor, file upload, and document manager
+- `/reports` — Saved Reports history
 
 ---
 
@@ -37,6 +41,7 @@ It orchestrates four specialized AI agents to analyze real-time news and 60-day 
 ```text
 Crypto Agent/
 ├── .env.example
+├── .gitignore
 ├── README.md
 ├── backend/
 │   ├── main.py                       # FastAPI app entrypoint & /api/health
@@ -73,15 +78,7 @@ Crypto Agent/
 
 ---
 
-## Prerequisites
 
-- Python 3.11+
-- Node.js 18+ and npm
-- Groq API Key — [Groq Console](https://console.groq.com/keys) (required for LLM agents and RAG synthesis)
-- Exa API Key (optional) — [Exa Dashboard](https://dashboard.exa.ai/api-keys)
-- Alpha Vantage API Key (optional) — [Alpha Vantage](https://www.alphavantage.co/support/#api-key)
-
----
 
 ## Setup & Running Locally
 
@@ -119,8 +116,6 @@ cd frontend
 npm install
 npm run dev
 ```
-
----
 
 
 
